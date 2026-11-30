@@ -3,6 +3,9 @@
 // upload files and have the QR code displayed directly, without needing
 // its own Nextcloud credentials.
 //
+// /s/{token}/invoice reads a ZUGFeRD/Factur-X invoice and shows a GiroCode
+// for the bank transfer (see invoice.go) - nothing is sent to Nextcloud there.
+//
 // All routes live under /s/{token}/ - {token} must exactly match
 // WEBSHARE_TOKEN, anything else returns 404 (secured via a secret URL
 // component instead of a login).
@@ -30,6 +33,9 @@ import (
 
 //go:embed static/index.html
 var indexHTML []byte
+
+//go:embed static/invoice.html
+var invoiceHTML []byte
 
 // 200 MiB - generous enough for photos/small videos/zip archives, but
 // prevents a client from exhausting the process with a huge body.
@@ -152,6 +158,23 @@ func newMux(cfg *config.Config, token string) *http.ServeMux {
 		handleUpload(cfg, w, r)
 	})
 
+	mux.HandleFunc("GET /s/{token}/invoice", func(w http.ResponseWriter, r *http.Request) {
+		if !tokenMatches(r, token) {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(invoiceHTML)
+	})
+
+	mux.HandleFunc("POST /s/{token}/invoice", func(w http.ResponseWriter, r *http.Request) {
+		if !tokenMatches(r, token) {
+			http.NotFound(w, r)
+			return
+		}
+		handleInvoice(w, r)
+	})
+
 	return mux
 }
 
@@ -171,6 +194,13 @@ func main() {
 	}
 	if hook := os.Getenv("MYSHARE_DISPLAY_HOOK"); hook != "" {
 		output.Hook = hook
+	}
+
+	if py := os.Getenv("MYSHARE_PYTHON"); py != "" {
+		invoicePython = py
+	}
+	if reader := os.Getenv("MYSHARE_INVOICE_READER"); reader != "" {
+		invoiceReader = reader
 	}
 
 	addr := os.Getenv("WEBSHARE_LISTEN")

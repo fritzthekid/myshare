@@ -26,7 +26,7 @@ PDF - so we don't have to do any PostScript/PCL interpretation ourselves.
 | `cmd/backend` | CUPS backend entry point |
 | `cmd/sendfile` | CLI entry point for arbitrary files (not a print job) |
 | `cmd/webshare` | HTTP entry point for arbitrary files - e.g. from a phone via browser, without its own Nextcloud credentials |
-| `tools/invoice` | Standalone Python tool: read ZUGFeRD/Factur-X invoices, create a GiroCode (see `tools/invoice/README.md`) |
+| `tools/invoice` | Python tool: read ZUGFeRD/Factur-X invoices, create a GiroCode (see `tools/invoice/README.md`); also used by `webshare`'s invoice page |
 
 ## Configuration (environment variables)
 
@@ -101,6 +101,14 @@ them worthwhile), but aren't described further in this README:
 `cmd/webshare/main.go` (HTTP server variant) and `web/share.html` +
 `deploy/gen-share-page.sh` (purely client-side variant) are self-explanatorily
 commented.
+
+## Invoice to GiroCode (`webshare`, `/s/<token>/invoice`)
+
+`webshare` also serves an invoice page: upload a ZUGFeRD/Factur-X invoice
+(PDF with embedded XML, or the XML) and it shows the invoice data plus a
+GiroCode (EPC QR) for the SEPA transfer, to scan with a banking app. The
+invoice is only read, not uploaded to Nextcloud. Needs python3 with lxml
+and pypdf on the server - see [`tools/invoice/README.md`](tools/invoice/README.md).
 
 ## Integration into CUPS
 

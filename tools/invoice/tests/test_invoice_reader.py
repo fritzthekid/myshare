@@ -272,3 +272,45 @@ def test_cli_sample_pdf_girocode():
     assert r.stdout.split("\n")[5:8] == ["Muster Handwerk GmbH", "DE02120300000000202051",
                                          "EUR1249.50"]
     assert r.stdout.split("\n")[10] == "Rechnung RE-2026-0042 Fenster"
+
+
+# ---- JSON output (consumed by cmd/webshare)
+
+def test_cli_json_with_girocode():
+    pytest.importorskip("pypdf")
+    import json
+    r = run(str(SAMPLE_PDF), "--json")
+    assert r.returncode == 0, r.stderr
+    d = json.loads(r.stdout)
+    assert d["header"]["number"] == "RE-2026-0042"
+    assert d["header"]["amount_due"] == "1249.50"
+    assert len(d["items"]) == 2 and d["items"][0]["description"] == "Fenster einbauen"
+    assert d["girocode"].split("\n")[10] == "Rechnung RE-2026-0042 Fenster"
+    assert d["girocode_error"] is None and d["warnings"] == []
+
+
+def test_json_collects_warnings():
+    d = ir.as_json(header(remittance=None), [])
+    assert d["girocode"].split("\n")[10] == "RE-1"
+    assert d["warnings"] and "PaymentReference" in d["warnings"][0]
+
+
+def test_json_reports_girocode_error_instead_of_failing():
+    d = ir.as_json(header(currency="CHF"), [])
+    assert d["girocode"] is None and "EUR" in d["girocode_error"]
+
+
+def test_cli_json_and_csv_are_exclusive():
+    assert run(str(FIXTURES / "test.xml"), "--csv", "--json").returncode == 2
+
+
+# ---- broken input gives a one-line message, not a traceback
+
+@pytest.mark.parametrize("content", [b"\x89PNG not an invoice", b"%PDF-1.7 broken"])
+def test_cli_broken_input_clean_message(tmp_path, content):
+    pytest.importorskip("pypdf")
+    p = tmp_path / "x"
+    p.write_bytes(content)
+    r = run(str(p), "--json")
+    assert r.returncode == 1
+    assert "Traceback" not in r.stderr and len(r.stderr.strip().splitlines()) == 1

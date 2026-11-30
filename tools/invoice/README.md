@@ -1,6 +1,6 @@
 # invoice_reader
 
-Standalone Python tool (not yet wired into the Go services): reads a
+Python tool, usable on its own and behind `webshare`'s invoice page: reads a
 ZUGFeRD/Factur-X invoice - the PDF with the embedded XML, or the extracted
 CII XML itself - and prints header data and line items, and
 optionally creates a GiroCode (EPC QR, SEPA credit transfer in EUR).
@@ -37,6 +37,16 @@ with pypdf at test time. `tests/fixtures/invoice.pdf` is a checked-in sample
 `tests/fixtures/make_invoice_pdf.py`; try `./invoice_reader.py tests/fixtures/invoice.pdf --girocode`. The PNG round-trip test
 needs OpenCV and is skipped without it.
 
+## Web interface
+
+`webshare` serves `/s/<token>/invoice`: upload an invoice PDF/XML from a
+phone or browser and get the invoice summary plus the GiroCode to scan
+with a banking app. `webshare` runs `invoice_reader.py --json` on a temp
+file (deleted right after); the invoice is not uploaded to Nextcloud.
+`deploy/install.sh` installs the script to `/usr/local/lib/myshare/`;
+the interpreter/script can be changed with `MYSHARE_PYTHON` and
+`MYSHARE_INVOICE_READER` (see `deploy/backend.env.example`).
+
 ## Planned
 
-Input/output via the web interface and the Raspberry Pi display.
+Showing the GiroCode on the Raspberry Pi display.

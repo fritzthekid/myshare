@@ -7,6 +7,7 @@ Usage:
     invoice_reader.py invoice.pdf --save-xml factur-x.xml   # additionally save the embedded XML
     invoice_reader.py factur-x.xml                          # human-readable output
     invoice_reader.py factur-x.xml --csv                    # line items as CSV (stdout)
+    invoice_reader.py invoice.pdf --json                    # everything as JSON (used by webshare)
     invoice_reader.py factur-x.xml --girocode               # EPC text for the transfer (stdout)
     invoice_reader.py factur-x.xml --girocode-png qr.png    # GiroCode as PNG (needs: pip install segno)
 
@@ -15,6 +16,8 @@ payee, IBAN and amount in the banking app against the invoice.
 """
 import argparse
 import csv
+import json
+import logging
 import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -83,7 +86,11 @@ def xml_from_pdf(path):
         from pypdf import PdfReader
     except ImportError:
         raise SystemExit("Reading PDFs requires pypdf: pip install pypdf") from None
-    attachments = PdfReader(path).attachments          # name -> list of contents
+    logging.getLogger("pypdf").setLevel(logging.CRITICAL)   # our own message is enough
+    try:
+        attachments = PdfReader(path).attachments      # name -> list of contents
+    except Exception as e:                             # pypdf raises many different types
+        raise SystemExit(f"{path} could not be read as PDF: {e}") from None
     if not attachments:
         raise SystemExit(f"{path} has no embedded files - not a ZUGFeRD/Factur-X PDF.")
     by_lower = {name.lower(): name for name in attachments}
@@ -109,7 +116,10 @@ def read_invoice(path):
 
 
 def parse_invoice(data):
-    root = etree.fromstring(data, XML_PARSER)
+    try:
+        root = etree.fromstring(data, XML_PARSER)
+    except etree.XMLSyntaxError as e:
+        raise SystemExit(f"Neither a PDF nor valid XML: {e}") from None
     if etree.QName(root).localname != "CrossIndustryInvoice":
         raise SystemExit(
             f"Root element is {etree.QName(root).localname}, expected CrossIndustryInvoice "
@@ -259,22 +269,40 @@ def girocode_png(payload, target):
 
 # --------------------------------------------------------------------------- CLI
 
+def as_json(header, items):
+    """Header, line items and GiroCode text (or the reason why there is none) as a dict."""
+    warnings = []
+    try:
+        payload, error = girocode_payload(header, warn=warnings.append), None
+    except GiroCodeError as e:
+        payload, error = None, str(e)
+    return {"header": header, "items": items, "girocode": payload,
+            "girocode_error": error, "warnings": warnings}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Read a ZUGFeRD/Factur-X (CII) invoice")
     ap.add_argument("invoice", help="ZUGFeRD/Factur-X PDF or the factur-x.xml itself")
     ap.add_argument("--save-xml", metavar="FILE", help="also save the (embedded) invoice XML")
     ap.add_argument("--csv", action="store_true", help="print line items as CSV")
+    ap.add_argument("--json", action="store_true",
+                    help="print header, line items and GiroCode text as JSON")
     ap.add_argument("--girocode", action="store_true", help="print the EPC text for the transfer")
     ap.add_argument("--girocode-png", metavar="FILE", help="write the GiroCode as PNG")
     args = ap.parse_args(argv)
-    if args.csv and (args.girocode or args.girocode_png):
-        ap.error("--csv cannot be combined with --girocode/--girocode-png")
+    if sum(map(bool, (args.csv, args.json, args.girocode or args.girocode_png))) > 1:
+        ap.error("--csv, --json and --girocode/--girocode-png are mutually exclusive")
 
     data = load_xml(args.invoice)
     if args.save_xml:
         Path(args.save_xml).write_bytes(data)
         print(f"XML written: {args.save_xml}", file=sys.stderr)
     header, items = parse_invoice(data)
+
+    if args.json:
+        json.dump(as_json(header, items), sys.stdout, ensure_ascii=False, indent=2)
+        print()
+        return
 
     if args.girocode or args.girocode_png:
         try:

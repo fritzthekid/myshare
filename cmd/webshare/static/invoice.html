@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice to GiroCode</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #666;
+    --accent: #2563eb;
+    --accent-text: #ffffff;
+    --border: #dcdfe4;
+    --error: #b3261e;
+    --warn-bg: #fff4d6;
+    --warn-text: #5c4400;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181c;
+      --card: #242629;
+      --text: #f1f1f1;
+      --muted: #a3a3a3;
+      --accent: #4f8dfd;
+      --accent-text: #0b1220;
+      --border: #3a3d42;
+      --error: #ff8a80;
+      --warn-bg: #3a3218;
+      --warn-text: #f5dc9a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px 48px;
+  }
+  main { width: 100%; max-width: 480px; }
+  h1 { font-size: 1.3rem; margin: 0 0 20px; text-align: center; }
+  h2 { font-size: 1rem; margin: 0 0 12px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  #pick-label {
+    display: block;
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 28px 12px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+  #pick-label.has-file { color: var(--text); border-style: solid; }
+  #file-input { display: none; }
+  .hint { color: var(--muted); font-size: 0.85rem; margin-top: 10px; text-align: center; }
+  button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: var(--accent-text);
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  #status { text-align: center; color: var(--muted); margin-top: 12px; min-height: 1.2em; }
+  #status.error { color: var(--error); }
+  #result { display: none; }
+  #qr-img {
+    width: 100%;
+    max-width: 280px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px;
+    margin: 0 auto 12px;
+    display: block;
+  }
+  .notice {
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+  }
+  .notice.error { background: transparent; border: 1px solid var(--error); color: var(--error); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 0.95rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; word-break: break-word; }
+  dd.amount { font-weight: 700; font-size: 1.1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  nav { text-align: center; margin-top: 8px; }
+  nav a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Invoice to GiroCode</h1>
+
+  <div class="card" id="form-card">
+    <label id="pick-label" for="file-input">Choose invoice (PDF or XML) …</label>
+    <input type="file" id="file-input" accept=".pdf,.xml,application/pdf,application/xml,text/xml">
+    <div class="hint">ZUGFeRD / Factur-X invoices only. The file is not stored.</div>
+    <button id="send-btn" disabled>Read invoice</button>
+    <div id="status"></div>
+  </div>
+
+  <div id="result">
+    <div class="card" id="qr-card">
+      <img id="qr-img" alt="GiroCode">
+      <div class="notice">Before paying, compare payee, IBAN and amount in your banking app with the invoice.</div>
+      <div id="girocode-error" class="notice error"></div>
+      <div id="warnings"></div>
+    </div>
+
+    <div class="card">
+      <h2>Invoice</h2>
+      <dl id="summary"></dl>
+    </div>
+
+    <div class="card">
+      <h2 id="items-title">Line items</h2>
+      <table>
+        <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+        <tbody id="items"></tbody>
+      </table>
+    </div>
+
+    <button id="reset-btn" class="secondary">Read another invoice</button>
+  </div>
+
+  <nav><a href="./">Share a file instead</a></nav>
+</main>
+
+<script>
+(function () {
+  var fileInput = document.getElementById('file-input');
+  var pickLabel = document.getElementById('pick-label');
+  var sendBtn = document.getElementById('send-btn');
+  var status = document.getElementById('status');
+  var formCard = document.getElementById('form-card');
+  var result = document.getElementById('result');
+  var qrImg = document.getElementById('qr-img');
+  var giroError = document.getElementById('girocode-error');
+  var warnings = document.getElementById('warnings');
+  var summary = document.getElementById('summary');
+  var itemsBody = document.getElementById('items');
+  var itemsTitle = document.getElementById('items-title');
+  var resetBtn = document.getElementById('reset-btn');
+  var pickText = pickLabel.textContent;
+
+  // Format 102 dates (YYYYMMDD) as YYYY-MM-DD, leave anything else untouched.
+  function fmtDate(s) {
+    return /^\d{8}$/.test(s || '') ? s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6) : s;
+  }
+
+  // Common UN/ECE Rec. 20 unit codes; unknown codes are shown as they are.
+  var UNITS = { C62: 'pcs', H87: 'pcs', XPP: 'pcs', HUR: 'h', MIN: 'min', DAY: 'days',
+                MON: 'months', KGM: 'kg', MTR: 'm', MTK: 'm²', MTQ: 'm³', LTR: 'l',
+                KMT: 'km', KWH: 'kWh', LS: 'lump sum', SET: 'sets' };
+
+  function addRow(label, value, cls) {
+    if (!value) return;
+    var dt = document.createElement('dt');
+    var dd = document.createElement('dd');
+    dt.textContent = label;
+    dd.textContent = value;
+    if (cls) dd.className = cls;
+    summary.appendChild(dt);
+    summary.appendChild(dd);
+  }
+
+  function cell(tr, text, cls) {
+    var td = document.createElement('td');
+    td.textContent = text || '';
+    if (cls) td.className = cls;
+    tr.appendChild(td);
+  }
+
+  function show(body) {
+    var h = body.header || {};
+    var cur = h.currency ? ' ' + h.currency : '';
+
+    if (body.qr_png_base64) {
+      qrImg.src = 'data:image/png;base64,' + body.qr_png_base64;
+      qrImg.style.display = 'block';
+    } else {
+      qrImg.style.display = 'none';
+    }
+    giroError.textContent = body.girocode_error ? 'No GiroCode possible: ' + body.girocode_error : '';
+    giroError.style.display = body.girocode_error ? 'block' : 'none';
+    warnings.textContent = '';
+    (body.warnings || []).forEach(function (w) {
+      var div = document.createElement('div');
+      div.className = 'notice';
+      div.textContent = w;
+      warnings.appendChild(div);
+    });
+
+    summary.textContent = '';
+    addRow('Amount due', h.amount_due ? h.amount_due + cur : null, 'amount');
+    addRow('Payee', h.account_holder);
+    addRow('IBAN', h.iban);
+    addRow('BIC', h.bic);
+    addRow('Reference', h.remittance);
+    addRow('Due', fmtDate(h.due_date));
+    addRow('Invoice no.', h.number);
+    addRow('Date', fmtDate(h.date));
+    addRow('Seller', h.seller);
+    addRow('Buyer', h.buyer);
+    addRow('Net', h.net ? h.net + cur : null);
+    addRow('Tax', h.tax ? h.tax + cur : null);
+    addRow('Gross', h.gross ? h.gross + cur : null);
+
+    itemsBody.textContent = '';
+    var items = body.items || [];
+    itemsTitle.textContent = 'Line items (' + items.length + ')';
+    items.forEach(function (it) {
+      var tr = document.createElement('tr');
+      cell(tr, it.description);
+      cell(tr, [it.quantity, UNITS[it.unit] || it.unit].filter(Boolean).join(' '), 'num');
+      cell(tr, it.total, 'num');
+      itemsBody.appendChild(tr);
+    });
+
+    formCard.style.display = 'none';
+    result.style.display = 'block';
+  }
+
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files[0];
+    pickLabel.textContent = f ? f.name : pickText;
+    pickLabel.classList.toggle('has-file', !!f);
+    sendBtn.disabled = !f;
+  });
+
+  sendBtn.addEventListener('click', function () {
+    var f = fileInput.files[0];
+    if (!f) return;
+    var data = new FormData();
+    data.append('file', f);
+
+    sendBtn.disabled = true;
+    status.textContent = 'Reading …';
+    status.classList.remove('error');
+
+    fetch('invoice', { method: 'POST', body: data })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) throw new Error(body.error || 'Error reading the invoice');
+          return body;
+        });
+      })
+      .then(function (body) {
+        status.textContent = '';
+        show(body);
+      })
+      .catch(function (err) {
+        status.textContent = err.message;
+        status.classList.add('error');
+        sendBtn.disabled = false;
+      });
+  });
+
+  resetBtn.addEventListener('click', function () {
+    fileInput.value = '';
+    pickLabel.textContent = pickText;
+    pickLabel.classList.remove('has-file');
+    sendBtn.disabled = true;
+    status.textContent = '';
+    result.style.display = 'none';
+    formCard.style.display = 'block';
+  });
+})();
+</script>
+</body>
+</html>

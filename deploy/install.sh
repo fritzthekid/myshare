@@ -71,6 +71,14 @@ if [ -x "$REPO_ROOT/webshare" ]; then
     echo "WEBSHARE_TOKEN generated and added to $ENV_FILE."
   fi
 
+  # Invoice -> GiroCode page (/s/<token>/invoice) - needs python3 with lxml,
+  # pypdf and segno; without them only that page reports an error.
+  install -m 755 "$REPO_ROOT/tools/invoice/invoice_reader.py" /usr/local/lib/myshare/invoice_reader.py
+  if ! python3 -I -c "import lxml, pypdf" 2>/dev/null; then
+    echo "Note: the invoice page needs python3-lxml and python3-pypdf"
+    echo "  (apt install python3-lxml python3-pypdf, or set MYSHARE_PYTHON to a venv python)"
+  fi
+
   install -m 644 "$REPO_ROOT/deploy/webshare.service" /etc/systemd/system/myshare-webshare.service
   systemctl daemon-reload
   systemctl enable --now myshare-webshare
@@ -127,6 +135,8 @@ if [ "${WEBSHARE_INSTALLED:-0}" = "1" ]; then
 webshare is running (systemctl status myshare-webshare).
 URL (adjust the port if WEBSHARE_LISTEN != default ":8642"):
   http://<this-machine's-IP-or-hostname>${LISTEN:-:8642}/s/$TOKEN/
+Invoice -> GiroCode:
+  http://<this-machine's-IP-or-hostname>${LISTEN:-:8642}/s/$TOKEN/invoice
 EOF
 fi
 

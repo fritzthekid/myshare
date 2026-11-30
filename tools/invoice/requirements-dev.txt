@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest
+# Only for the PNG round-trip test (decodes the generated QR code); skipped if missing.
+opencv-python-headless

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic UBL invoice (XRechnung syntax). Not supported by invoice_reader.py; used to test the error path. -->
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:ID>RE-2026-0042</cbc:ID>
+  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
+</Invoice>

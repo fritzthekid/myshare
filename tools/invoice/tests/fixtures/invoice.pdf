@@ -1,0 +1,236 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (myshare make\137invoice\137pdf\056py)
+/Title (Rechnung RE\0552026\0550042)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 1
+/Kids [ 4 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+/Names 9 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 5 0 R
+>>
+>>
+/MediaBox [ 0.0 0.0 595 842 ]
+/Parent 2 0 R
+/Contents 6 0 R
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Courier
+/Encoding /WinAnsiEncoding
+>>
+endobj
+6 0 obj
+<<
+/Length 1135
+>>
+stream
+BT
+/F1 10 Tf
+14 TL
+56 780 Td
+/F1 16 Tf
+(Muster Handwerk GmbH) Tj
+T*
+/F1 10 Tf
+(Musterstrasse 1, 12345 Musterstadt) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+/F1 10 Tf
+(Erika Beispiel) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+/F1 14 Tf
+(Rechnung RE-2026-0042) Tj
+T*
+/F1 10 Tf
+(Rechnungsdatum: 15.11.2026     Faellig: 15.12.2026) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+/F1 10 Tf
+(Pos  Bezeichnung              Menge      Einzelpreis   USt     Summe) Tj
+T*
+/F1 10 Tf
+(  1  Fenster einbauen         2 Stk          450,00   19 %    900,00) Tj
+T*
+/F1 10 Tf
+(  2  Arbeitszeit Monteur      2 Std           75,00   19 %    150,00) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+/F1 10 Tf
+(Netto                                                       1.050,00 EUR) Tj
+T*
+/F1 10 Tf
+(USt 19 %                                                      199,50 EUR) Tj
+T*
+/F1 12 Tf
+(Zahlbetrag                                      1.249,50 EUR) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+/F1 10 Tf
+(Bitte ueberweisen an IBAN DE02 1203 0000 0000 2020 51) Tj
+T*
+/F1 10 Tf
+(Verwendungszweck: Rechnung RE-2026-0042 Fenster) Tj
+T*
+/F1 10 Tf
+() Tj
+T*
+/F1 8 Tf
+(Synthetic test invoice for myshare - no real data. Embedded file: factur-x.xml) Tj
+T*
+ET
+endstream
+endobj
+7 0 obj
+<<
+/Type /EmbeddedFile
+/Length 4837
+>>
+stream
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic test invoice (CII / Factur-X EN 16931). No real data. PaymentReference differs from the invoice number. -->
+<rsm:CrossIndustryInvoice
+    xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+    xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100"
+    xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">
+  <rsm:ExchangedDocumentContext>
+    <ram:GuidelineSpecifiedDocumentContextParameter>
+      <ram:ID>urn:cen.eu:en16931:2017</ram:ID>
+    </ram:GuidelineSpecifiedDocumentContextParameter>
+  </rsm:ExchangedDocumentContext>
+  <rsm:ExchangedDocument>
+    <ram:ID>RE-2026-0042</ram:ID>
+    <ram:TypeCode>380</ram:TypeCode>
+    <ram:IssueDateTime><udt:DateTimeString format="102">20261115</udt:DateTimeString></ram:IssueDateTime>
+  </rsm:ExchangedDocument>
+  <rsm:SupplyChainTradeTransaction>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument><ram:LineID>1</ram:LineID></ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct><ram:Name>Fenster einbauen</ram:Name></ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement>
+        <ram:NetPriceProductTradePrice><ram:ChargeAmount>450.00</ram:ChargeAmount></ram:NetPriceProductTradePrice>
+      </ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="C62">2</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>19</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>900.00</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:IncludedSupplyChainTradeLineItem>
+      <ram:AssociatedDocumentLineDocument><ram:LineID>2</ram:LineID></ram:AssociatedDocumentLineDocument>
+      <ram:SpecifiedTradeProduct><ram:Name>Arbeitszeit Monteur</ram:Name></ram:SpecifiedTradeProduct>
+      <ram:SpecifiedLineTradeAgreement>
+        <ram:NetPriceProductTradePrice><ram:ChargeAmount>75.00</ram:ChargeAmount></ram:NetPriceProductTradePrice>
+      </ram:SpecifiedLineTradeAgreement>
+      <ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="HUR">2</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>
+      <ram:SpecifiedLineTradeSettlement>
+        <ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>19</ram:RateApplicablePercent></ram:ApplicableTradeTax>
+        <ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>150.00</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation>
+      </ram:SpecifiedLineTradeSettlement>
+    </ram:IncludedSupplyChainTradeLineItem>
+    <ram:ApplicableHeaderTradeAgreement>
+      <ram:SellerTradeParty><ram:Name>Muster Handwerk GmbH</ram:Name></ram:SellerTradeParty>
+      <ram:BuyerTradeParty><ram:Name>Erika Beispiel</ram:Name></ram:BuyerTradeParty>
+    </ram:ApplicableHeaderTradeAgreement>
+    <ram:ApplicableHeaderTradeDelivery/>
+    <ram:ApplicableHeaderTradeSettlement>
+      <ram:PaymentReference>Rechnung RE-2026-0042 Fenster</ram:PaymentReference>
+      <ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+      <ram:SpecifiedTradeSettlementPaymentMeans>
+        <ram:TypeCode>58</ram:TypeCode>
+        <ram:PayeePartyCreditorFinancialAccount><ram:IBANID>DE02120300000000202051</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>
+      </ram:SpecifiedTradeSettlementPaymentMeans>
+      <ram:ApplicableTradeTax>
+        <ram:CalculatedAmount>199.50</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>
+        <ram:BasisAmount>1050.00</ram:BasisAmount><ram:CategoryCode>S</ram:CategoryCode>
+        <ram:RateApplicablePercent>19</ram:RateApplicablePercent>
+      </ram:ApplicableTradeTax>
+      <ram:SpecifiedTradePaymentTerms>
+        <ram:DueDateDateTime><udt:DateTimeString format="102">20261215</udt:DateTimeString></ram:DueDateDateTime>
+      </ram:SpecifiedTradePaymentTerms>
+      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+        <ram:LineTotalAmount>1050.00</ram:LineTotalAmount>
+        <ram:TaxBasisTotalAmount>1050.00</ram:TaxBasisTotalAmount>
+        <ram:TaxTotalAmount currencyID="EUR">199.50</ram:TaxTotalAmount>
+        <ram:GrandTotalAmount>1249.50</ram:GrandTotalAmount>
+        <ram:DuePayableAmount>1249.50</ram:DuePayableAmount>
+      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+    </ram:ApplicableHeaderTradeSettlement>
+  </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>
+
+endstream
+endobj
+8 0 obj
+<<
+/Type /Filespec
+/F (factur\055x\056xml)
+/EF <<
+/F 7 0 R
+>>
+>>
+endobj
+9 0 obj
+<<
+/EmbeddedFiles 10 0 R
+>>
+endobj
+10 0 obj
+<<
+/Names [ (factur\055x\056xml) 8 0 R ]
+>>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000122 00000 n 
+0000000181 00000 n 
+0000000243 00000 n 
+0000000375 00000 n 
+0000000470 00000 n 
+0000001657 00000 n 
+0000006566 00000 n 
+0000006646 00000 n 
+0000006689 00000 n 
+trailer
+<<
+/Size 11
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+6749
+%%EOF

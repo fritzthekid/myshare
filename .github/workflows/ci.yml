@@ -34,6 +34,24 @@ jobs:
           bash -n deploy/install.sh
           bash -n deploy/nextcloud-backend-wrapper.sh
 
+  invoice-tool:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/invoice
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Test
+        run: pytest -q
+
   windows-build:
     needs: build-and-test
     runs-on: ubuntu-latest

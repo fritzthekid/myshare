@@ -26,6 +26,7 @@ PDF - so we don't have to do any PostScript/PCL interpretation ourselves.
 | `cmd/backend` | CUPS backend entry point |
 | `cmd/sendfile` | CLI entry point for arbitrary files (not a print job) |
 | `cmd/webshare` | HTTP entry point for arbitrary files - e.g. from a phone via browser, without its own Nextcloud credentials |
+| `tools/invoice` | Standalone Python tool: read ZUGFeRD/Factur-X invoices, create a GiroCode (see `tools/invoice/README.md`) |
 
 ## Configuration (environment variables)
 

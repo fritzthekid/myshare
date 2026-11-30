@@ -26,3 +26,8 @@ output.png
 ausgabe.png
 README.pdf
 bck/
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv

@@ -14,7 +14,13 @@ import (
 // PNGBytes renders link as a QR code and returns the PNG bytes (e.g. for a
 // direct HTTP response, without going through a file).
 func PNGBytes(link string) ([]byte, error) {
-	return qrcode.Encode(link, qrcode.Medium, 256)
+	return PNGBytesSize(link, 256)
+}
+
+// PNGBytesSize is like PNGBytes with an explicit edge length in pixels -
+// e.g. larger for dense codes (GiroCode) on a small display.
+func PNGBytesSize(text string, size int) ([]byte, error) {
+	return qrcode.Encode(text, qrcode.Medium, size)
 }
 
 // WritePNG renders link as a QR code and saves it as a PNG at path.

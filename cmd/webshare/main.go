@@ -175,6 +175,14 @@ func newMux(cfg *config.Config, token string) *http.ServeMux {
 		handleInvoice(w, r)
 	})
 
+	mux.HandleFunc("POST /s/{token}/invoice/display", func(w http.ResponseWriter, r *http.Request) {
+		if !tokenMatches(r, token) {
+			http.NotFound(w, r)
+			return
+		}
+		handleInvoiceDisplay(w, r)
+	})
+
 	return mux
 }
 

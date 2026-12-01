@@ -6,6 +6,8 @@
 package output
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -56,6 +58,43 @@ func DefaultWithPassword(link, password string) error {
 
 	if Hook != "" {
 		runHook(pngPath, link, password)
+	}
+	return nil
+}
+
+// ErrNoDisplay is returned by Display if no Hook is configured.
+var ErrNoDisplay = errors.New("no display configured (MYSHARE_DISPLAY_HOOK)")
+
+// Display shows an arbitrary, already rendered QR code PNG with a short
+// caption on the display: it calls `Hook <png-path> <text>` like Default,
+// but without a links.log entry, waits for the hook and returns its error,
+// and removes the PNG afterwards (it may carry payment data, e.g. a
+// GiroCode). Meant for interactive callers that report the result.
+func Display(ctx context.Context, png []byte, text string) error {
+	if Hook == "" {
+		return ErrNoDisplay
+	}
+	if err := os.MkdirAll(Dir, 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(Dir, time.Now().Format("20060102-150405")+"-display-*.png")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, werr := f.Write(png)
+	if cerr := f.Close(); werr == nil {
+		werr = cerr
+	}
+	if werr != nil {
+		return werr
+	}
+
+	cmd := exec.CommandContext(ctx, Hook, f.Name(), text)
+	cmd.Stdout = os.Stderr
+	cmd.Stderr = os.Stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("output hook (%s) failed: %w", Hook, err)
 	}
 	return nil
 }

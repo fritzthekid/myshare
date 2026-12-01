@@ -47,6 +47,15 @@ file (deleted right after); the invoice is not uploaded to Nextcloud.
 the interpreter/script can be changed with `MYSHARE_PYTHON` and
 `MYSHARE_INVOICE_READER` (see `deploy/backend.env.example`).
 
-## Planned
+If `MYSHARE_DISPLAY_HOOK` is set, the result page offers **Show on
+display**: the GiroCode (320 px, with amount and payee as caption) goes to
+the same hook as the share links - the Raspberry Pi display via
+`raspi/scripts/toraspi.sh`, or `cloudweb`. Unlike share links it is not
+written to `links.log`.
 
-Showing the GiroCode on the Raspberry Pi display.
+From the command line, the same works without `webshare`:
+
+```bash
+./invoice_reader.py invoice.pdf --girocode-png /tmp/girocode.png
+RASPI_HOST=raspi.local ../../raspi/scripts/toraspi.sh /tmp/girocode.png "1249.50 EUR"
+```

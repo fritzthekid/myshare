@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/fritzthekid/myshare/internal/output"
 )
 
 func withInvoiceReader(fake func(ctx context.Context, path string) ([]byte, error)) func() {
@@ -180,5 +182,131 @@ func TestInvoiceRealReaderWithSamplePDF(t *testing.T) {
 	rec = postInvoice(t, mux, "photo.jpg", []byte("\xff\xd8\xff not an invoice"))
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Neither a PDF nor valid XML") {
 		t.Errorf("non-invoice: status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+}
+
+const validGiroCode = "BCD\n002\n1\nSCT\n\nMuster Handwerk GmbH\nDE02120300000000202051\nEUR1249.50\n\n\nRechnung RE-1"
+
+func postDisplay(t *testing.T, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/s/"+testToken+"/invoice/display", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	newMux(testCfg, testToken).ServeHTTP(rec, req)
+	return rec
+}
+
+func displayJSON(girocode string) string {
+	b, _ := json.Marshal(displayRequest{GiroCode: girocode})
+	return string(b)
+}
+
+// withDisplayHook installs a hook script that records "<png-path>|<text>|<png magic ok>".
+func withDisplayHook(t *testing.T, script string) string {
+	t.Helper()
+	origDir, origHook := output.Dir, output.Hook
+	output.Dir = t.TempDir()
+	t.Cleanup(func() { output.Dir, output.Hook = origDir, origHook })
+	hookLog := filepath.Join(t.TempDir(), "hook.log")
+	hook := filepath.Join(t.TempDir(), "hook.sh")
+	if script == "" {
+		script = "#!/bin/sh\nmagic=$(head -c 4 \"$1\" | tail -c 3)\nprintf '%s|%s' \"$2\" \"$magic\" > \"" + hookLog + "\"\n"
+	}
+	if err := os.WriteFile(hook, []byte(script), 0o755); err != nil {
+		t.Fatalf("WriteFile(hook) error = %v", err)
+	}
+	output.Hook = hook
+	return hookLog
+}
+
+func TestGirocodeCaption(t *testing.T) {
+	if c, ok := girocodeCaption(validGiroCode); !ok || c != "1249.50 EUR\nMuster Handwerk\nGmbH" {
+		t.Errorf("caption = %q, ok = %v", c, ok)
+	}
+	for _, bad := range []string{
+		"", "https://example.com", "BCD\n002\n1\nSCT",
+		strings.Replace(validGiroCode, "EUR1249.50", "CHF1249.50", 1),
+		strings.Replace(validGiroCode, "Muster Handwerk GmbH", "", 1),
+		validGiroCode + strings.Repeat("x", 300),
+	} {
+		if _, ok := girocodeCaption(bad); ok {
+			t.Errorf("girocodeCaption(%q) accepted", bad)
+		}
+	}
+}
+
+func TestInvoiceDisplayCallsHook(t *testing.T) {
+	hookLog := withDisplayHook(t, "")
+	rec := postDisplay(t, displayJSON(validGiroCode))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	got, err := os.ReadFile(hookLog)
+	if err != nil {
+		t.Fatalf("hook not called: %v", err)
+	}
+	if string(got) != "1249.50 EUR\nMuster Handwerk\nGmbH|PNG" {
+		t.Errorf("hook saw %q", got)
+	}
+}
+
+func TestInvoiceDisplayRejectsNonGiroCode(t *testing.T) {
+	hookLog := withDisplayHook(t, "")
+	for _, body := range []string{`{"girocode": "https://evil.example"}`, `not json`} {
+		if rec := postDisplay(t, body); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: status = %d, want 400", body, rec.Code)
+		}
+	}
+	if _, err := os.Stat(hookLog); err == nil {
+		t.Error("hook must not be called for invalid input")
+	}
+}
+
+func TestInvoiceDisplayWithoutHookReturns503(t *testing.T) {
+	origHook := output.Hook
+	output.Hook = ""
+	t.Cleanup(func() { output.Hook = origHook })
+	if rec := postDisplay(t, displayJSON(validGiroCode)); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, want 503", rec.Code)
+	}
+}
+
+func TestInvoiceDisplayHookFailureReturns502(t *testing.T) {
+	withDisplayHook(t, "#!/bin/sh\nexit 255\n")
+	if rec := postDisplay(t, displayJSON(validGiroCode)); rec.Code != http.StatusBadGateway {
+		t.Fatalf("status = %d, want 502", rec.Code)
+	}
+}
+
+func TestInvoiceResponseReportsDisplayAvailability(t *testing.T) {
+	defer withInvoiceReader(func(ctx context.Context, path string) ([]byte, error) {
+		return []byte(fakeInvoiceJSON), nil
+	})()
+	for _, hook := range []string{"", "/some/hook"} {
+		origHook := output.Hook
+		output.Hook = hook
+		rec := postInvoice(t, newMux(testCfg, testToken), "invoice.pdf", []byte("%PDF-"))
+		output.Hook = origHook
+		var body invoiceResponse
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("json.Unmarshal() error = %v", err)
+		}
+		if body.DisplayAvailable != (hook != "") {
+			t.Errorf("hook %q: display_available = %v", hook, body.DisplayAvailable)
+		}
+	}
+}
+
+func TestWrapWords(t *testing.T) {
+	for _, tc := range []struct{ in, want string }{
+		{"Muster Handwerk GmbH", "Muster Handwerk\nGmbH"},
+		{"Short", "Short"},
+		{"Müller & Söhne Bauunternehmung", "Müller & Söhne\nBauunternehmung"},
+		{"Donaudampfschifffahrtsgesellschaft", "Donaudampfschif\nffahrtsgesellsc\nhaft"},
+		{"A very long company name that goes on and on", "A very long\ncompany name\nthat goes on..."},
+	} {
+		if got := wrapWords(tc.in, 15, 3); got != tc.want {
+			t.Errorf("wrapWords(%q) = %q, want %q", tc.in, got, tc.want)
+		}
 	}
 }

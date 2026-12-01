@@ -128,7 +128,9 @@
   <div id="result">
     <div class="card" id="qr-card">
       <img id="qr-img" alt="GiroCode">
-      <div class="notice">Before paying, compare payee, IBAN and amount in your banking app with the invoice.</div>
+      <button id="display-btn" class="secondary">Show on display</button>
+      <div id="display-status" class="hint"></div>
+      <div class="notice" style="margin-top: 12px">Before paying, compare payee, IBAN and amount in your banking app with the invoice.</div>
       <div id="girocode-error" class="notice error"></div>
       <div id="warnings"></div>
     </div>
@@ -167,7 +169,10 @@
   var itemsBody = document.getElementById('items');
   var itemsTitle = document.getElementById('items-title');
   var resetBtn = document.getElementById('reset-btn');
+  var displayBtn = document.getElementById('display-btn');
+  var displayStatus = document.getElementById('display-status');
   var pickText = pickLabel.textContent;
+  var currentGiroCode = null;
 
   // Format 102 dates (YYYYMMDD) as YYYY-MM-DD, leave anything else untouched.
   function fmtDate(s) {
@@ -207,6 +212,12 @@
     } else {
       qrImg.style.display = 'none';
     }
+    currentGiroCode = body.girocode || null;
+    displayBtn.style.display = currentGiroCode && body.display_available ? 'block' : 'none';
+    displayBtn.disabled = false;
+    displayStatus.textContent = '';
+    displayStatus.style.display = 'none';
+
     giroError.textContent = body.girocode_error ? 'No GiroCode possible: ' + body.girocode_error : '';
     giroError.style.display = body.girocode_error ? 'block' : 'none';
     warnings.textContent = '';
@@ -280,6 +291,30 @@
         status.classList.add('error');
         sendBtn.disabled = false;
       });
+  });
+
+  displayBtn.addEventListener('click', function () {
+    if (!currentGiroCode) return;
+    displayBtn.disabled = true;
+    displayStatus.style.display = 'block';
+    displayStatus.style.color = '';
+    displayStatus.textContent = 'Sending to display …';
+    fetch('invoice/display', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ girocode: currentGiroCode })
+    })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) throw new Error(body.error || 'Display error');
+        });
+      })
+      .then(function () { displayStatus.textContent = 'Shown on the display.'; })
+      .catch(function (err) {
+        displayStatus.textContent = err.message;
+        displayStatus.style.color = 'var(--error)';
+      })
+      .then(function () { displayBtn.disabled = false; });
   });
 
   resetBtn.addEventListener('click', function () {

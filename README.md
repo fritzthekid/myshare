@@ -110,6 +110,10 @@ GiroCode (EPC QR) for the SEPA transfer, to scan with a banking app. The
 invoice is only read, not uploaded to Nextcloud. Needs python3 with lxml
 and pypdf on the server - see [`tools/invoice/README.md`](tools/invoice/README.md).
 
+With `MYSHARE_DISPLAY_HOOK` set (see "Output on an external display"), the
+result page also offers **Show on display**, which sends the GiroCode with
+amount and payee to the Raspberry Pi display (or `cloudweb`).
+
 ## Integration into CUPS
 
 All the building blocks live in `deploy/`:

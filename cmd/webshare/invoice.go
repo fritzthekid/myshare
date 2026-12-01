@@ -7,6 +7,9 @@ package main
 //
 // The invoice is NOT uploaded to Nextcloud; it only lives in a temp file for
 // the duration of the request.
+//
+// POST /s/{token}/invoice/display then shows such a GiroCode on the display
+// behind MYSHARE_DISPLAY_HOOK (Raspberry Pi via toraspi.sh, or cloudweb).
 
 import (
 	"bytes"
@@ -23,6 +26,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fritzthekid/myshare/internal/output"
 	"github.com/fritzthekid/myshare/internal/qrview"
 )
 
@@ -58,6 +62,118 @@ type invoiceResult struct {
 type invoiceResponse struct {
 	invoiceResult
 	QRPNGBase64 string `json:"qr_png_base64,omitempty"`
+	// DisplayAvailable tells the page whether to offer "Show on display".
+	DisplayAvailable bool `json:"display_available"`
+}
+
+// The display hook may ssh to the Pi; don't let a hanging connection block
+// the request forever.
+const displayTimeout = 20 * time.Second
+
+// GiroCode size on the display: the code is much denser than a share link,
+// and 320 px is the height of the usual 480x320 SPI panel.
+const displayQRSize = 320
+
+// EPC069-12 limit, same as EPC_MAX_BYTES in invoice_reader.py.
+const epcMaxBytes = 331
+
+type displayRequest struct {
+	GiroCode string `json:"girocode"`
+}
+
+// girocodeCaption checks that s looks like an EPC QR text (as produced by
+// invoice_reader.py) and returns a short caption for the display: amount
+// and payee. The client sends the GiroCode back, so it is validated again
+// here instead of being trusted.
+func girocodeCaption(s string) (string, bool) {
+	lines := strings.Split(s, "\n")
+	if len(s) > epcMaxBytes || len(lines) < 10 || len(lines) > 12 ||
+		lines[0] != "BCD" || lines[3] != "SCT" || lines[5] == "" || !strings.HasPrefix(lines[7], "EUR") {
+		return "", false
+	}
+	amount := strings.TrimPrefix(lines[7], "EUR")
+	if amount == "" {
+		return "", false
+	}
+	return amount + " EUR\n" + wrapWords(lines[5], captionWidth, captionLines), true
+}
+
+// The text column next to the QR code (raspi/scripts/toraspi.sh: 180 px at
+// 20 pt) fits about 15 characters per line.
+const (
+	captionWidth = 15
+	captionLines = 3
+)
+
+// wrapWords breaks s into lines of at most width runes at spaces (hard
+// breaks for longer words) and keeps at most maxLines lines, marking a cut
+// with "...".
+func wrapWords(s string, width, maxLines int) string {
+	var lines []string
+	cur := ""
+	for _, word := range strings.Fields(s) {
+		for len([]rune(word)) > width {
+			if cur != "" {
+				lines, cur = append(lines, cur), ""
+			}
+			r := []rune(word)
+			lines, word = append(lines, string(r[:width])), string(r[width:])
+		}
+		switch {
+		case cur == "":
+			cur = word
+		case len([]rune(cur))+1+len([]rune(word)) <= width:
+			cur += " " + word
+		default:
+			lines, cur = append(lines, cur), word
+		}
+	}
+	if cur != "" {
+		lines = append(lines, cur)
+	}
+	if len(lines) > maxLines {
+		lines = lines[:maxLines]
+		last := []rune(lines[maxLines-1])
+		if len(last) > width-3 {
+			last = last[:width-3]
+		}
+		lines[maxLines-1] = string(last) + "..."
+	}
+	return strings.Join(lines, "\n")
+}
+
+func handleInvoiceDisplay(w http.ResponseWriter, r *http.Request) {
+	var req displayRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "Invalid request"})
+		return
+	}
+	caption, ok := girocodeCaption(req.GiroCode)
+	if !ok {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "Not a valid GiroCode"})
+		return
+	}
+	png, err := qrview.PNGBytesSize(req.GiroCode, displayQRSize)
+	if err != nil {
+		log.Printf("ERROR: GiroCode QR generation failed: %v", err)
+		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "QR code generation failed"})
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), displayTimeout)
+	defer cancel()
+	if err := output.Display(ctx, png, caption); err != nil {
+		if errors.Is(err, output.ErrNoDisplay) {
+			writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: "No display configured on the server"})
+			return
+		}
+		log.Printf("ERROR: GiroCode display: %v", err)
+		writeJSON(w, http.StatusBadGateway, errorResponse{Error: "Display could not be reached"})
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		OK bool `json:"ok"`
+	}{true})
 }
 
 func runInvoiceReaderCmd(ctx context.Context, path string) ([]byte, error) {
@@ -155,7 +271,7 @@ func handleInvoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	resp := invoiceResponse{invoiceResult: res}
+	resp := invoiceResponse{invoiceResult: res, DisplayAvailable: output.Hook != ""}
 	if res.GiroCode != nil {
 		png, err := qrview.PNGBytes(*res.GiroCode)
 		if err != nil {

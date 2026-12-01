@@ -31,3 +31,7 @@ bck/
 __pycache__/
 .pytest_cache/
 .venv
+
+# Local outputs of tools/invoice/invoice_reader.py runs
+/tools/invoice/factur-x.xml
+/tools/invoice/qr.png

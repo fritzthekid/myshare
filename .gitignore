@@ -35,3 +35,6 @@ __pycache__/
 # Local outputs of tools/invoice/invoice_reader.py runs
 /tools/invoice/factur-x.xml
 /tools/invoice/qr.png
+# Invoices built from the examples (./invoice build examples/...)
+/tools/invoice/examples/*.pdf
+/tools/invoice/examples/*.xml

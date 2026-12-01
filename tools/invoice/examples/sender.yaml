@@ -1,0 +1,16 @@
+# Sender data (rarely changes). Synthetic example - replace with your own.
+name: Muster Handwerk GmbH
+street: Musterstraße 1
+postcode: "12345"
+city: Musterstadt
+country: DE
+tax_number: 12/345/67890          # Steuernummer
+vat_id: DE123456789                # USt-IdNr. (also satisfies EN 16931 BR-CO-26)
+iban: DE02 1203 0000 0000 2020 51
+bic: BYLADEM1001
+contact:
+  phone: +49 7141 123456
+  email: rechnung@muster-handwerk.example
+  web: www.muster-handwerk.example
+footer: "Geschäftsführer: Max Muster · Amtsgericht Musterstadt HRB 12345"
+logo: logo.svg

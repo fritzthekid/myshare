@@ -59,3 +59,71 @@ From the command line, the same works without `webshare`:
 ./invoice_reader.py invoice.pdf --girocode-png /tmp/girocode.png
 RASPI_HOST=raspi.local ../../raspi/scripts/toraspi.sh /tmp/girocode.png "1249.50 EUR"
 ```
+
+# Invoice generator (`invoice build`)
+
+Writes your own invoices: two hand-edited YAML files in, a PDF/A-3 with an
+embedded `factur-x.xml` (ZUGFeRD / Factur-X, profile EN 16931) out.
+Requirements and decisions are in
+[`REQUIREMENTS-invoice-generator.md`](REQUIREMENTS-invoice-generator.md)
+(GitHub issue #12).
+
+```bash
+pip install -r requirements-generator.txt      # plus libpango (see the file)
+./invoice build examples/invoice-2026-007.yaml --sender examples/sender.yaml -o out/
+./invoice build examples/invoice-2026-007.yaml --sender examples/sender.yaml -o out/ --girocode --keep-xml
+./invoice_reader.py out/invoice-2026-007.pdf   # read it back
+```
+
+| Option | Meaning |
+|--------|---------|
+| `--sender FILE` | sender data (default: `sender.yaml` next to the invoice file) |
+| `--template DIR` | layout (default: `template/`) |
+| `-o DIR` | output directory (default: the invoice file's directory) |
+| `--name STEM` | output name (default: `invoice-<number>`) |
+| `--girocode` | GiroCode in the payment block (EUR only) |
+| `--keep-xml` | also write the XML as a separate file |
+| `--force` | overwrite existing output files |
+
+Exit code 0 on success. On any validation error, all problems are listed
+at once, the exit code is 1, and no file is written.
+
+## Input files
+
+- `sender.yaml` - see [`examples/sender.yaml`](examples/sender.yaml): name,
+  address (`street`, `postcode`, `city`, `country`), `tax_number` and/or
+  `vat_id`, `iban`, optional `bic`, `account_holder`, `contact`, `footer`,
+  `logo` (path relative to the sender file).
+- `invoice-<no>.yaml` - see [`examples/invoice-2026-007.yaml`](examples/invoice-2026-007.yaml):
+  `number`, `date`, `service_date` or `service_period`, `due_date`,
+  `recipient`, `items`, and optional `payment_reference`, `currency`, `note`.
+
+Rules worth knowing:
+
+- **Quote money values**, e.g. `unit_price: "350.00"`. YAML floats are rejected.
+- **Units:** `piece`, `hour`, `day`, `kg`, `m`, `m2`, `lump_sum`.
+- **No totals in the YAML:** they are always calculated. VAT is computed per
+  rate on the sum of the lines.
+- **Small business (§ 19 UStG):** set `vat: 0` and `vat_category: E` on the
+  items, plus `vat_exemption_reason: "Gemäß § 19 UStG wird keine
+  Umsatzsteuer berechnet."`
+- **Reverse charge:** set `vat_category: AE` and `vat: 0`, give
+  `recipient.vat_id`, and add the legal note as `vat_exemption_reason`.
+
+## Layout
+
+`template/invoice.html` (Jinja2) and `template/invoice.css` contain all of
+the layout and all German labels. Changing them needs no code change. The
+first page follows DIN 5008 Form B for window envelopes. A reference render
+is in `tests/fixtures/generator/invoice-2026-007-page1.png`.
+
+## Validation
+
+Every build validates the XML against the Factur-X EN 16931 XSD. The tests
+also run external validators when they're available, and otherwise skip
+with a reason (`pytest -rs`):
+
+- veraPDF: put `verapdf` on PATH or set `VERAPDF` (PDF/A-3, R15)
+- Mustang CLI: set `MUSTANG_CLI=/path/to/Mustang-CLI-x.y.z.jar` and install
+  Java (EN 16931 rules + PDF/A, R19)
+

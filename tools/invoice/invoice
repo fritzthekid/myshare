@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+"""Entry point: invoice build INVOICE.yaml --sender sender.yaml [-o out/] (see README.md)."""
+import sys
+from pathlib import Path
+
+# invoicegen and invoice_reader live next to this script; add the directory
+# explicitly so it also works with `python -I` and from any working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from invoicegen.cli import main  # noqa: E402
+
+sys.exit(main())

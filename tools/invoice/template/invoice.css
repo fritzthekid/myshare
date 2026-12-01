@@ -1,0 +1,131 @@
+/*
+  Invoice layout, DIN 5008 Form B on A4. Positions in the comments are
+  measured from the top-left corner of the paper; the page content box
+  starts at (25 mm, 20 mm), so absolute positions below are offset by that.
+*/
+
+@page {
+  size: A4;
+  margin: 20mm 20mm 32mm 25mm;
+
+  @bottom-center {
+    content: element(footer);
+    width: 100%;
+    vertical-align: top;
+    padding-top: 4mm;
+  }
+  @top-right {
+    content: "Seite " counter(page) " von " counter(pages);
+    vertical-align: bottom;
+    padding-bottom: 3mm;
+    font-family: "DejaVu Sans", "Liberation Sans", sans-serif;
+    font-size: 7.5pt;
+    color: #555;
+    text-align: right;
+  }
+}
+
+html {
+  font-family: "DejaVu Sans", "Liberation Sans", sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.35;
+  color: #1a1a1a;
+}
+
+/* ---- running footer (every page) */
+.footer {
+  position: running(footer);
+  font-size: 6.5pt;
+  color: #555;
+  border-top: 0.4pt solid #999;
+  padding-top: 2mm;
+}
+.footer { display: flex; flex-wrap: wrap; column-gap: 3mm; }
+.footer-col { flex: 1 1 0; }
+.footer-col.bank { flex-grow: 1.35; }
+.nowrap { white-space: nowrap; }
+.footer-note { flex: 0 0 100%; margin-top: 1.5mm; }
+
+/* ---- first page block (letterhead, address window, info block) */
+.first-page {
+  position: relative;
+  height: 82mm;               /* body text starts ~102 mm from the top edge */
+}
+.mark { position: absolute; left: -20mm; width: 4mm; border-top: 0.4pt solid #888; }
+.fold-1 { top: 85mm; }        /* 105 mm: fold mark (Form B) */
+.hole   { top: 128.5mm; width: 6mm; }   /* 148.5 mm: punch mark */
+.fold-2 { top: 190mm; }       /* 210 mm: fold mark */
+
+.letterhead { position: absolute; top: 0; right: 0; text-align: right; }
+.logo { height: 14mm; margin-bottom: 1.5mm; }
+.sender-name { font-weight: bold; font-size: 11pt; }
+.sender-address { font-size: 8pt; color: #555; }
+
+/* Address field Form B: 45 mm from top, 20 mm from left, 85 x 45 mm;
+   first 17.7 mm are the return/notes zone, then 27.3 mm address zone. */
+.address-window {
+  position: absolute;
+  top: 25mm;
+  left: -5mm;
+  width: 85mm;
+  height: 45mm;
+}
+.return-line {
+  height: 17.7mm;
+  box-sizing: border-box;
+  padding-top: 11mm;
+  font-size: 6.5pt;
+  color: #555;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.recipient { font-size: 10pt; line-height: 1.3; }
+
+/* Information block Form B: from 125 mm left, 50 mm top. */
+.info-block {
+  position: absolute;
+  top: 30mm;
+  left: 100mm;
+  width: 65mm;
+  border-collapse: collapse;
+  font-size: 8.5pt;
+}
+.info-block th { text-align: left; font-weight: normal; color: #555; padding: 0.4mm 2mm 0.4mm 0; }
+.info-block td { text-align: right; padding: 0.4mm 0; }
+
+/* ---- body */
+h1 { font-size: 14pt; margin: 0 0 5mm; }
+
+table.items { width: 100%; border-collapse: collapse; }
+table.items th {
+  text-align: left;
+  font-size: 8pt;
+  color: #555;
+  font-weight: normal;
+  border-bottom: 0.6pt solid #1a1a1a;
+  padding: 1mm 1.5mm;
+}
+table.items td { padding: 1.2mm 1.5mm; border-bottom: 0.3pt solid #ccc; vertical-align: top; }
+table.items tr { break-inside: avoid; }
+.num { text-align: right; white-space: nowrap; }
+.pos { width: 9mm; }
+
+.summary { break-inside: avoid; margin-top: 4mm; }
+table.totals { margin-left: auto; border-collapse: collapse; min-width: 95mm; }
+table.totals th { text-align: left; font-weight: normal; padding: 0.8mm 6mm 0.8mm 0; }
+table.totals td { text-align: right; padding: 0.8mm 0; white-space: nowrap; }
+table.totals tr.grand th, table.totals tr.grand td { border-top: 0.6pt solid #1a1a1a; font-weight: bold; }
+table.totals tr.due th, table.totals tr.due td { font-weight: bold; }
+.exemption { margin-top: 3mm; font-weight: bold; }
+
+.payment { break-inside: avoid; margin-top: 7mm; min-height: 32mm; }
+.payment p { margin: 0 0 2mm; }
+table.account { border-collapse: collapse; }
+table.account th { text-align: left; font-weight: normal; color: #555; padding: 0.4mm 5mm 0.4mm 0; }
+.girocode { float: right; margin: 0 0 2mm 6mm; text-align: center; }
+/* PDF/A forbids image interpolation (ISO 19005-3, 6.2.8); also keeps the QR sharp. */
+img { image-rendering: pixelated; }
+.girocode img { width: 32mm; height: 32mm; }
+.girocode figcaption { font-size: 7pt; color: #555; }
+.hint { font-size: 8pt; color: #555; }
+.note { margin-top: 5mm; }

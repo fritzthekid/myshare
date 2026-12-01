@@ -1,0 +1,8 @@
+# invoice generator (invoicegen, ./invoice build ...) - on top of requirements.txt.
+# WeasyPrint also needs the Pango library from the system
+# (Debian/Ubuntu: apt install libpango-1.0-0 libpangoft2-1.0-0).
+-r requirements.txt
+pyyaml
+jinja2
+weasyprint
+drafthorse

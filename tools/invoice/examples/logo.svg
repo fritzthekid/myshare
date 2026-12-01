@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60" viewBox="0 0 200 60">
+  <rect x="0" y="0" width="60" height="60" rx="8" fill="#2563eb"/>
+  <path d="M14 44 V16 L30 32 L46 16 V44" stroke="#fff" stroke-width="6" fill="none" stroke-linejoin="round"/>
+  <text x="70" y="38" font-family="DejaVu Sans, sans-serif" font-size="20" font-weight="bold" fill="#1a1a1a">Muster</text>
+</svg>

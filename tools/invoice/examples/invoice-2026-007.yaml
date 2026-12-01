@@ -1,0 +1,25 @@
+# One file per invoice. Totals are calculated, never written here.
+number: "2026-007"
+date: 2026-12-01
+service_date: 2026-11-20          # or: service_period: {from: 2026-11-01, to: 2026-11-20}
+due_date: 2026-12-15
+payment_reference: "Rechnung 2026-007"   # optional; default: number
+currency: EUR                      # optional; default EUR
+recipient:
+  name: Erika Beispiel
+  street: Musterweg 1
+  postcode: "71634"
+  city: Ludwigsburg
+  country: DE
+items:
+  - text: Fensterbau, Material
+    quantity: 3
+    unit: piece                    # mapped to UN/ECE codes (piece→C62, hour→HUR, ...)
+    unit_price: "350.00"
+    vat: 19
+  - text: Montage
+    quantity: "12.5"
+    unit: hour
+    unit_price: "58.00"
+    vat: 19
+note: "Zahlbar ohne Abzug."

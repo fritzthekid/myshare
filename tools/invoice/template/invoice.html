@@ -1,0 +1,155 @@
+<!doctype html>
+{#
+  Invoice layout (Jinja2 + WeasyPrint). Layout and all visible labels live
+  here and in invoice.css - changing them needs no code change (R12, D7).
+  Available: invoice, sender, totals (lines, groups, net, vat, gross, due),
+  logo_url, girocode_url; filters: money, price, number, date, iban.
+#}
+{% set unit_labels = {"piece": "Stk.", "hour": "Std.", "day": "Tag(e)", "kg": "kg",
+                      "m": "m", "m2": "m²", "lump_sum": "pauschal"} %}
+{% set category_labels = {"E": "steuerfrei", "AE": "Steuerschuldnerschaft des Leistungsempfängers"} %}
+{% set a = sender.address %}
+{% set r = invoice.recipient %}
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Rechnung {{ invoice.number }}</title>
+<meta name="author" content="{{ sender.name }}">
+<meta name="description" content="Rechnung {{ invoice.number }} vom {{ invoice.date|date }} an {{ r.name }}">
+<link rel="stylesheet" href="invoice.css">
+</head>
+<body>
+
+{# Running footer: defined first so it is already active on page 1 (R14). #}
+<footer class="footer">
+  <div class="footer-col">
+    {{ sender.name }}<br>
+    {{ a.street }}<br>
+    {{ a.postcode }} {{ a.city }}
+  </div>
+  <div class="footer-col">
+    {% if sender.phone %}Tel. {{ sender.phone }}<br>{% endif %}
+    {% if sender.email %}<span class="nowrap">{{ sender.email }}</span><br>{% endif %}
+    {% if sender.web %}{{ sender.web }}{% endif %}
+  </div>
+  <div class="footer-col bank">
+    <span class="nowrap">IBAN {{ sender.iban|iban }}</span><br>
+    {% if sender.bic %}BIC {{ sender.bic }}<br>{% endif %}
+    Kontoinhaber: {{ sender.account_holder }}
+  </div>
+  <div class="footer-col">
+    {% if sender.tax_number %}Steuernummer {{ sender.tax_number }}<br>{% endif %}
+    {% if sender.vat_id %}USt-IdNr. {{ sender.vat_id }}<br>{% endif %}
+    {% if sender.legal_registration_id %}{{ sender.legal_registration_id }}{% endif %}
+  </div>
+  {% if sender.footer %}<div class="footer-note">{{ sender.footer }}</div>{% endif %}
+</footer>
+
+{# First page only: letterhead, DIN 5008 address window, information block. #}
+<section class="first-page">
+  <div class="mark fold-1"></div>
+  <div class="mark hole"></div>
+  <div class="mark fold-2"></div>
+
+  <header class="letterhead">
+    {% if logo_url %}<img class="logo" src="{{ logo_url }}" alt="">{% endif %}
+    <div class="sender-name">{{ sender.name }}</div>
+    <div class="sender-address">{{ a.street }} · {{ a.postcode }} {{ a.city }}</div>
+  </header>
+
+  <div class="address-window">
+    <div class="return-line">{{ sender.name }} · {{ a.street }} · {{ a.postcode }} {{ a.city }}</div>
+    <div class="recipient">
+      {{ r.name }}<br>
+      {% if r.address.addition %}{{ r.address.addition }}<br>{% endif %}
+      {{ r.address.street }}<br>
+      {{ r.address.postcode }} {{ r.address.city }}
+      {% if r.address.country != a.country %}<br>{{ r.address.country }}{% endif %}
+    </div>
+  </div>
+
+  <table class="info-block">
+    <tr><th>Rechnungsnummer</th><td>{{ invoice.number }}</td></tr>
+    <tr><th>Rechnungsdatum</th><td>{{ invoice.date|date }}</td></tr>
+    {% if invoice.service_date %}
+    <tr><th>Leistungsdatum</th><td>{{ invoice.service_date|date }}</td></tr>
+    {% else %}
+    <tr><th>Leistungszeitraum</th><td>{{ invoice.service_period[0]|date }} – {{ invoice.service_period[1]|date }}</td></tr>
+    {% endif %}
+    <tr><th>Fällig am</th><td>{{ invoice.due_date|date }}</td></tr>
+    {% if r.vat_id %}<tr><th>Ihre USt-IdNr.</th><td>{{ r.vat_id }}</td></tr>{% endif %}
+  </table>
+</section>
+
+<h1>Rechnung {{ invoice.number }}</h1>
+
+<table class="items">
+  <thead>
+    <tr>
+      <th class="pos">Pos.</th>
+      <th>Bezeichnung</th>
+      <th class="num">Menge</th>
+      <th>Einheit</th>
+      <th class="num">Einzelpreis</th>
+      <th class="num">USt</th>
+      <th class="num">Gesamt</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for line in totals.lines %}
+    <tr>
+      <td class="pos">{{ line.item.pos }}</td>
+      <td>{{ line.item.text }}</td>
+      <td class="num">{{ line.item.quantity|number }}</td>
+      <td>{{ unit_labels[line.item.unit] }}</td>
+      <td class="num">{{ line.item.unit_price|price }} €</td>
+      <td class="num">{{ line.item.vat_rate|number }} %</td>
+      <td class="num">{{ line.net|money }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="summary">
+  <table class="totals">
+    <tr><th>Nettobetrag</th><td>{{ totals.net|money }}</td></tr>
+    {% for g in totals.groups %}
+    {% if g.category == "S" %}
+    <tr class="vat-row"><th>USt {{ g.rate|number }} % auf {{ g.basis|money }}</th><td>{{ g.tax|money }}</td></tr>
+    {% else %}
+    <tr class="vat-row"><th>USt 0 % ({{ category_labels[g.category] }}) auf {{ g.basis|money }}</th><td>{{ g.tax|money }}</td></tr>
+    {% endif %}
+    {% endfor %}
+    <tr><th>Umsatzsteuer gesamt</th><td>{{ totals.vat|money }}</td></tr>
+    <tr class="grand"><th>Gesamtbetrag</th><td>{{ totals.gross|money }}</td></tr>
+    <tr class="due"><th>Zahlbetrag</th><td>{{ totals.due|money }}</td></tr>
+  </table>
+  {% if invoice.vat_exemption_reason %}
+  <p class="exemption">{{ invoice.vat_exemption_reason }}</p>
+  {% endif %}
+</div>
+
+<div class="payment">
+  {% if girocode_url %}
+  <figure class="girocode">
+    <img src="{{ girocode_url }}" alt="GiroCode">
+    <figcaption>GiroCode</figcaption>
+  </figure>
+  {% endif %}
+  <p>Bitte überweisen Sie den Zahlbetrag von <strong>{{ totals.due|money }}</strong>
+     bis zum <strong>{{ invoice.due_date|date }}</strong> auf folgendes Konto:</p>
+  <table class="account">
+    <tr><th>Kontoinhaber</th><td>{{ sender.account_holder }}</td></tr>
+    <tr><th>IBAN</th><td>{{ sender.iban|iban }}</td></tr>
+    {% if sender.bic %}<tr><th>BIC</th><td>{{ sender.bic }}</td></tr>{% endif %}
+    <tr><th>Verwendungszweck</th><td>{{ invoice.payment_reference }}</td></tr>
+  </table>
+  {% if girocode_url %}
+  <p class="hint">Zum Bezahlen den GiroCode mit der Banking-App scannen.</p>
+  {% endif %}
+</div>
+
+{% if invoice.note %}<p class="note">{{ invoice.note }}</p>{% endif %}
+
+</body>
+</html>

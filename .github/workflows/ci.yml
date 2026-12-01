@@ -46,11 +46,14 @@ jobs:
         with:
           python-version: "3.x"
 
+      - name: System libraries (WeasyPrint, fonts, pdfdetach)
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core poppler-utils
+
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
       - name: Test
-        run: pytest -q
+        run: pytest -q -rs
 
   windows-build:
     needs: build-and-test
